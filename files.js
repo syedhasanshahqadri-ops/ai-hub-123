@@ -77,7 +77,7 @@
   function readPdf(file) {
     return lib("pdf").then(function () {
       var P = window.pdfjsLib; P.GlobalWorkerOptions.workerSrc = CDN + "pdf.js/3.11.174/pdf.worker.min.js";
-      return file.arrayBuffer().then(function (buf) { return P.getDocument({ data: buf }).promise; }).then(function (doc) {
+      return file.arrayBuffer().then(function (buf) { return P.getDocument({ data: buf, isEvalSupported: false }).promise; }).then(function (doc) {
         var n = doc.numPages, parts = [], i = 1;
         function next() {
           if (i > Math.min(n, 150)) return Promise.resolve();

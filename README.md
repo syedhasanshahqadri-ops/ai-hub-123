@@ -11,9 +11,10 @@ A multilingual AI assistant built by **Syed Hasan Shah**. It is a static web app
 
 - Streaming chat with Markdown, tables, syntax-highlighted code, copy, regenerate, edit and stop
 - Five assistant modes (General, Tutor, Coder, Writer, Translator) and automatic task detection, so a plain prompt such as "draw a cat" or "fix this code" works without choosing a mode
-- Image generation from a normal prompt or the image option, with style choice and download
+- Image generation from a normal prompt or the image option, with style choice, full-size view and download; images stay on the device after a reload
 - File attachments: PDF, DOCX, XLSX, PPTX, TXT, CSV and images, with size and type checks; long documents are trimmed to the passages that best match the question
-- Website requests return real files (index.html, style.css, script.js) with per-file download and a ZIP button; requests for code only return normal code blocks
+- Website builder: requests return real files in folders, shown as a project card with Download ZIP, multi-page preview, and per-file view, copy and download. Follow-up edits are merged into the same project, relative paths are repaired, and cut-off replies offer Continue. Requests for code only return normal code blocks
+- Pictures you attach or generate can be used by a website you build in the same chat; missing pictures get labelled placeholders
 - Chat management: new, rename, pin, search, delete, clear, export, import
 - Optional accounts: sign up and sign in with email and password, change password, and sync chats and settings across devices. The app also works without an account
 - Dark and light themes, accent colors, text size, reduced-motion support
@@ -24,12 +25,13 @@ A multilingual AI assistant built by **Syed Hasan Shah**. It is a static web app
 
 ```
 index.html  styles.css  app.js  features.js  markdown.js  files.js
+zip.js  builder.js
 i18n.js  orb.js  config.js  sw.js  manifest.webmanifest
 icon.svg  icon-192.png  icon-512.png  og-image.jpg
 worker/     index.js  wrangler.toml  test.mjs  .dev.vars.example
 ```
 
-`features.js` contains accounts, sync and the ZIP download. `worker/index.js` is the whole backend.
+`features.js` contains accounts, sync and the image editor. `builder.js` assembles website projects and `zip.js` writes the ZIP. `worker/index.js` is the whole backend.
 
 ## Backend setup (Cloudflare Worker)
 
@@ -44,6 +46,7 @@ worker/     index.js  wrangler.toml  test.mjs  .dev.vars.example
 | `GEMINI_MODEL` | Text | `gemini-3.5-flash-lite` recommended on the free tier |
 | `MAX_TOKENS` | Text | `16000` |
 | `TITLE_MODEL`, `ENABLE_SEARCH`, `IMAGE_MODEL` | Text | optional |
+| `BUILD_MAX_TOKENS` | Text | optional; output limit for website requests (default 32000, or `MAX_TOKENS` if higher) |
 
 Example `ALLOWED_ORIGINS`:
 `https://your-name.github.io,https://your-app.workers.dev`

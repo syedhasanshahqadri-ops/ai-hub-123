@@ -25,7 +25,8 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap"></noscript>
   <link rel="stylesheet" href="styles.css">
   <script>
     /* Apply saved theme before first paint so there is no flash. */
@@ -46,6 +47,8 @@
   </script>
 </head>
 <body>
+<a class="skip" href="#promptInput">Skip to message box</a>
+<div class="sr-only" id="srStatus" role="status"></div>
 
 <!-- Icon sprite -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -133,7 +136,7 @@
 
     <header class="topbar">
       <button class="icon-btn" id="openSidebar" aria-label="Open sidebar" title="Sidebar"><svg class="i"><use href="#i-panel"/></svg></button>
-      <h2 class="chat-title-bar" id="chatTitle">New chat</h2>
+      <h2 class="chat-title-bar" id="chatTitle" tabindex="0" title="Rename chat">New chat</h2>
       <div class="spacer"></div>
       
       <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch theme" title="Switch theme"><svg class="i"><use href="#i-sun"/></svg></button>
@@ -168,7 +171,7 @@
             </button>
           </div>
         </div>
-        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="messages" id="messages"></div>
       </div>
     </section>
 
@@ -210,7 +213,7 @@
           <div class="swatches" id="swatches" role="group" aria-label="Accent color"></div></div>
         <div class="row"><div class="lbl"><b>Text size</b></div>
           <div class="seg" data-setting="size"><button type="button" data-v="sm">Small</button><button type="button" data-v="md">Default</button><button type="button" data-v="lg">Large</button></div></div>
-        <div class="row"><div class="lbl"><b>Motion and 3D orb</b><small>Animated background, orb and card tilt</small></div>
+        <div class="row"><div class="lbl"><b>Motion and 3D orb</b><small>Animations, the orb and card tilt</small></div>
           <label class="switch"><input type="checkbox" id="setMotion"><span></span></label></div>
       </section>
       <section>
@@ -236,6 +239,9 @@
       <section>
         <h3>Your data</h3>
         <div class="row wrap">
+          <button class="btn" type="button" id="exportAll"><svg class="i"><use href="#i-download"/></svg>Export chats</button>
+          <button class="btn" type="button" id="importChats"><svg class="i"><use href="#i-upload"/></svg>Import chats</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
           <button class="btn danger" type="button" id="clearAll"><svg class="i"><use href="#i-trash"/></svg>Delete all chats</button>
         </div>
         <small class="muted">Chats are stored in this browser. Sign in to keep them on every device.</small>
@@ -266,14 +272,25 @@
   </div>
 </dialog>
 
+<!-- Viewer: pictures, attachments and website files -->
+<dialog id="viewerDialog" class="viewer" aria-labelledby="viewerTitle">
+  <div class="dlg">
+    <header class="dlg-head"><h2 id="viewerTitle">File</h2>
+      <div class="pv-actions"><button class="btn" type="button" id="viewerCopy"><svg class="i"><use href="#i-copy"/></svg>Copy</button><button class="btn" type="button" id="viewerSave"><svg class="i"><use href="#i-download"/></svg>Download</button><button class="icon-btn" type="button" data-close aria-label="Close viewer"><svg class="i"><use href="#i-x"/></svg></button></div></header>
+    <div id="viewerBody" class="md"></div>
+  </div>
+</dialog>
+
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-<script src="config.js"></script>
-<script src="i18n.js"></script>
-<script src="markdown.js"></script>
-<script src="orb.js"></script>
-<script src="files.js"></script>
-<script src="app.js"></script>
-<script src="features.js"></script>
+<script defer src="config.js"></script>
+<script defer src="i18n.js"></script>
+<script defer src="markdown.js"></script>
+<script defer src="zip.js"></script>
+<script defer src="builder.js"></script>
+<script defer src="orb.js"></script>
+<script defer src="files.js"></script>
+<script defer src="app.js"></script>
+<script defer src="features.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// Accounts, cross-device sync and website file downloads
+// Accounts, cross-device sync and the on-device image editor
 (function () {
   const $ = (s) => document.querySelector(s);
   const API = String((window.AI_HUB_CONFIG || {}).apiBase || "https://ai-hub-api.syedhasanshahqadri.workers.dev").replace(/\/+$/, "");
@@ -33,6 +33,14 @@
     if (view === "account") dlg.querySelector("p").textContent = "Signed in as " + user.email;
     if (!dlg.open) dlg.showModal();
   }
+  // Enter submits the form that is showing
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    dlg.querySelector('[data-a="signin"], [data-a="register"], [data-a="save"]')?.click();
+  });
+  // closing the sign-in box (button or Escape) means "don't ask again for a week"
+  dlg.addEventListener("close", () => { if (!user) write("ai-hub-ask-after", Date.now() + 7 * 864e5); });
   const note = (t) => { const s = dlg.querySelector("small"); if (s) s.textContent = t; };
   async function derive(email, pass) {
     const enc = new TextEncoder();
@@ -98,36 +106,6 @@
     } finally { syncing = false; }
   }
 
-  // Store-only ZIP writer for generated website files
-  function zip(files) {
-    const enc = new TextEncoder(), parts = [], dir = [];
-    const crc = (b) => { let c = -1; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return (c ^ -1) >>> 0; };
-    const head = (list) => { const out = []; for (const [v, n] of list) for (let i = 0; i < n; i++) out.push((v >>> (8 * i)) & 255); return new Uint8Array(out); };
-    let off = 0;
-    for (const [name, text] of files) {
-      const n = enc.encode(name), d = enc.encode(text);
-      const common = [[20, 2], [0x800, 2], [0, 2], [0, 4], [crc(d), 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]];
-      parts.push(head([[0x04034b50, 4], ...common]), n, d);
-      dir.push(head([[0x02014b50, 4], [20, 2], ...common, [0, 2], [0, 2], [0, 2], [0, 4], [off, 4]]), n);
-      off += 30 + n.length + d.length;
-    }
-    const size = dir.reduce((s, p) => s + p.length, 0);
-    return new Blob([...parts, ...dir, head([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [size, 4], [off, 4], [0, 2]])], { type: "application/zip" });
-  }
-  function save(blob, name) {
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest(".asfile [data-dl-code], [data-zip]");
-    if (!btn) return;
-    e.stopPropagation(); e.preventDefault();
-    const block = btn.closest(".asfile");
-    if (btn.hasAttribute("data-dl-code")) return save(new Blob([block.querySelector("code").textContent]), block.dataset.name.split("/").pop());
-    const msg = block.closest(".msg") || block.parentElement;
-    save(zip([...msg.querySelectorAll(".asfile")].map((b) => [b.dataset.name, b.querySelector("code").textContent])), "website.zip");
-  }, true);
-
   // Canvas image editor: applies the operations the Worker derives from the user's instruction
   window.AIHubImageEdit = { apply(img, ops) {
     let cv = document.createElement("canvas"); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -174,13 +152,12 @@
     return cv.toDataURL(mime, q);
   } };
 
-  window.zipFiles = zip;
   $("#accountBtn")?.addEventListener("click", () => show());
   window.AIHubAccount = show;
-  const ask = () => { if (!user && !document.querySelector("dialog[open]") && !window.AIHubData?.busy() && !$("textarea")?.value) show(); };
+  const ask = () => { if (!user && Date.now() > read("ai-hub-ask-after", 0) && !document.querySelector("dialog[open]") && !window.AIHubData?.busy() && !$("#promptInput")?.value) show(); };
   setTimeout(ask, 1500);
   setInterval(ask, 5 * 60000);
   setTimeout(sync, 800);
-  setInterval(sync, 30000);
+  setInterval(() => { if (!document.hidden) sync(); }, 30000);
   document.addEventListener("visibilitychange", sync);
 })();

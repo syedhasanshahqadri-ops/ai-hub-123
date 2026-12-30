@@ -1,6 +1,6 @@
 /* AI HUB service worker — offline shell, never caches API calls. */
-const CACHE = "ai-hub-v12";
-const SHELL = ["./", "./index.html", "./styles.css", "./config.js", "./i18n.js", "./markdown.js", "./orb.js", "./files.js", "./app.js", "./features.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+const CACHE = "ai-hub-v13";
+const SHELL = ["./", "./index.html", "./styles.css", "./config.js", "./i18n.js", "./markdown.js", "./zip.js", "./builder.js", "./orb.js", "./files.js", "./app.js", "./features.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
@@ -19,7 +19,9 @@ self.addEventListener("fetch", (e) => {
   if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return; // API and everything else: network only
 
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put("./index.html", c)); return r; })
+    // only the app page may refresh the offline copy (not images, files or error pages)
+    const isApp = url.pathname === new URL("./", self.location).pathname || url.pathname.endsWith("/index.html");
+    e.respondWith(fetch(req).then((r) => { if (r.ok && isApp) { const c = r.clone(); caches.open(CACHE).then((x) => x.put("./index.html", c)); } return r; })
       .catch(() => caches.match("./index.html")));
     return;
   }
